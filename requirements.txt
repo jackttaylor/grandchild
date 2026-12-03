@@ -1,0 +1,3 @@
+# Exact versions used to build the Windows installer. `pip install -e .` is fine for everyday development.
+psutil==7.2.2
+pywebview==6.2.1

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grandchild</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script>
+  // Pick the theme before anything draws, so there's no white flash in dark mode.
+  try {
+    const t = localStorage.getItem("grandchild-theme");
+    if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+      document.documentElement.dataset.theme = "dark";
+    }
+  } catch (e) {}
+</script>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar" aria-label="Sections">
+    <div class="brand">
+      <div class="brand-mark"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg></div>
+      <span class="brand-name">Grandchild</span>
+    </div>
+    <div id="nav"></div>
+    <div class="device" id="device" aria-label="This computer"></div>
+  </nav>
+  <main id="main" tabindex="-1"><p class="loading">Checking your computer…</p></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button id="toast-undo" hidden>Undo</button></div>
+<dialog id="confirm">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-text"></p>
+  <div class="actions"><button class="btn primary" id="confirm-yes"></button><button class="btn" id="confirm-no">Cancel</button></div>
+</dialog>
+<script src="bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+name: Test and build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-linux:
+    name: Tests (logic and interface)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install psutil pytest playwright
+          python -m playwright install --with-deps chromium
+      - name: Run tests
+        run: python -m pytest -v
+
+  test-windows:
+    name: Tests on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements.txt pytest
+      - name: Run tests (including real Windows checks)
+        run: python -m pytest -v
+
+  build-windows:
+    name: Build the installer
+    needs: [test-linux, test-windows]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements.txt pyinstaller
+      - name: Build the app
+        run: pyinstaller packaging/grandchild.spec --noconfirm
+      - name: Check the built app starts and reads this computer
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Grandchild\Grandchild.exe" -ArgumentList "--self-test","selftest.json" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Self-test exited with $($p.ExitCode)" }
+          $r = Get-Content selftest.json -Raw | ConvertFrom-Json
+          if (-not $r.web) { throw "Interface files are missing from the build" }
+          Write-Host "Score on the build machine: $($r.overview.score). Device: $($r.shell.device.name)"
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (Select-String -Path grandchild\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          & $iscc "/DAppVersion=$version" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+      - name: Check the installer installs and uninstalls
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\Grandchild-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Grandchild\Grandchild.exe"
+          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Grandchild.lnk"
+          if (-not (Test-Path $exe)) { throw "App not installed" }
+          if (-not (Test-Path $lnk)) { throw "Start menu shortcut missing" }
+          Start-Process "$env:LOCALAPPDATA\Programs\Grandchild\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path $lnk) { throw "Uninstall left the shortcut behind" }
+          Write-Host "Installer OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Grandchild-Setup
+          path: dist/Grandchild-Setup-*.exe
+      - name: Publish a release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Grandchild-Setup-*.exe

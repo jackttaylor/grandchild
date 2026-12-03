@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grandchild"
+version = "0.1.0"
+description = "Explains why your computer is slow, in plain English, with one-click fixes."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "psutil>=5.9",
+    "pywebview>=5.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "playwright>=1.40"]
+build = ["pyinstaller>=6.0", "pillow>=10"]
+
+[project.gui-scripts]
+grandchild = "grandchild.app:main"
+
+[tool.setuptools.packages.find]
+include = ["grandchild*"]
+
+[tool.setuptools.package-data]
+grandchild = ["data/*.json", "web/*", "web/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
