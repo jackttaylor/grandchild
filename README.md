@@ -163,7 +163,13 @@ iscc packaging\installer.iss                           # makes dist\Grandchild-S
 
 You don't have to build it yourself. Every push to `main` builds the installer on GitHub and attaches it to the workflow run under **Artifacts**. Pushing a tag such as `v0.1.0` also publishes it as a release.
 
-To release a new version, update `__version__` in `grandchild/__init__.py`, `version` in `pyproject.toml` and the numbers in `packaging/version_info.txt`. Then tag it.
+To release a new version:
+
+1. Update `__version__` in `grandchild/__init__.py`, `version` in `pyproject.toml` and the numbers in `packaging/version_info.txt`, and push to `main`.
+2. On GitHub, open **Releases > Draft a new release**. Under **Choose a tag**, type the new version, such as `v0.2.0`, and pick **Create new tag on publish**. Add a few lines on what's changed, then click **Publish release**.
+3. GitHub builds and tests the installer, then adds `Grandchild-Setup-x.y.z.exe` to the release. This takes about 10 minutes.
+
+If you prefer the command line, `git tag v0.2.0` then `git push origin v0.2.0` does the same thing.
 
 ## Forking and contributing
 
